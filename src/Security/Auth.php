@@ -21,6 +21,10 @@ final class Auth
     public function user(): ?array
     {
         if ($this->cached !== false) return $this->cached;
+        if (isset($_SESSION['_auth_user_id']) && \SsoBridge::sessionEnded()) { // logged out in another app (SSO back-channel)
+            unset($_SESSION['_auth_user_id'], $_SESSION['_auth_user_version'], $_SESSION['_sso']);
+            return $this->cached = null;
+        }
         $id = $_SESSION['_auth_user_id'] ?? null;
         if (!is_int($id) && !ctype_digit((string) $id)) return $this->cached = null;
         $statement = $this->pdo->prepare("SELECT id,email,full_name,role_code,auth_version FROM dbo.app_users WHERE id=:id AND is_active=1");
@@ -41,6 +45,21 @@ final class Auth
         $statement->execute(['email' => mb_strtoupper(trim($email), 'UTF-8')]);
         $row = $statement->fetch();
         if (!is_array($row) || !password_verify($password, (string) $row['password_hash'])) return false;
+        session_regenerate_id(true);
+        $_SESSION['_auth_user_id'] = (int) $row['id'];
+        $_SESSION['_auth_user_version'] = (int) $row['auth_version'];
+        $this->cached = false;
+        $this->pdo->prepare('UPDATE dbo.app_users SET last_login_at=SYSUTCDATETIME() WHERE id=:id')->execute(['id'=>(int)$row['id']]);
+        return true;
+    }
+
+    /** Session login for an account the SSO identified (same session as a password login). */
+    public function loginUserId(int $id): bool
+    {
+        $statement = $this->pdo->prepare("SELECT id,auth_version FROM dbo.app_users WHERE id=:id AND is_active=1");
+        $statement->execute(['id' => $id]);
+        $row = $statement->fetch();
+        if (!is_array($row)) return false;
         session_regenerate_id(true);
         $_SESSION['_auth_user_id'] = (int) $row['id'];
         $_SESSION['_auth_user_version'] = (int) $row['auth_version'];

@@ -225,3 +225,9 @@ footer{padding:var(--s-4);text-align:center;color:var(--c-text-muted);font-size:
   .topbar,.page-actions,.filters,.row-menu,.form-actions,footer,.section-nav,.disclosure,form{display:none!important}
   body{background:#fff}.card{box-shadow:none;border:0;padding:0}.table-scroll{border:0;overflow:visible}
 }
+
+/* SSO login button */
+.sso-or{display:flex;align-items:center;gap:var(--s-2);color:var(--c-muted,#5b6472);font-size:13px;margin:var(--s-4) 0 var(--s-2)}
+.sso-or::before,.sso-or::after{content:"";flex:1;height:1px;background:var(--c-border,#d9e0e8)}
+.btn.sso-btn{width:100%;background:transparent;color:var(--c-primary);border-color:var(--c-primary)}
+.btn.sso-btn:hover{background:var(--c-primary);color:#fff}
