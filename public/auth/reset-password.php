@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 $app = require dirname(__DIR__, 2) . '/bootstrap.php';
+if (SsoBridge::only()) { header('Location: ' . rtrim((string) (SsoBridge::settings()['SSO_ISSUER'] ?? ''), '/') . '/forgot'); exit; } // passwords are managed in the SSO
 if ($app['auth']->user() !== null) redirect(App\Security\Auth::landingPath($app['auth']->user()));
 $delivery = null;
 $service = new App\Security\PasswordResetService($app['pdo'], $app['config'], new App\Service\GraphMailer($app['config']), new App\Service\AuditLogger($app['pdo']));

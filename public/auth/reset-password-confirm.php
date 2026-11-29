@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 $app = require dirname(__DIR__, 2) . '/bootstrap.php';
+if (SsoBridge::only()) { header('Location: ' . rtrim((string) (SsoBridge::settings()['SSO_ISSUER'] ?? ''), '/') . '/forgot'); exit; } // passwords are managed in the SSO
 if ($app['auth']->user() !== null) redirect(App\Security\Auth::landingPath($app['auth']->user()));
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');

@@ -12,6 +12,10 @@ $autoload = $root . '/vendor/autoload.php';
 if (!is_file($autoload)) { http_response_code(503); exit('Run composer install first.'); }
 require $autoload;
 require $root . '/src/Support/helpers.php';
+// Login through the Prishtina SSO (settings: /home/arbk/shared/arbk-sso.php; SSO_MODE off|dual|only).
+if (!defined('SSO_BRIDGE_CONFIG')) define('SSO_BRIDGE_CONFIG', '/home/arbk/shared/arbk-sso.php');
+require_once $root . '/lib/sso/SsoClient.php';
+require_once $root . '/lib/sso/SsoBridge.php';
 $config = Config::load($root, require $root . '/config/defaults.php');
 ProductionValidator::enforce($config);
 date_default_timezone_set($config->string('APP_TIMEZONE'));

@@ -8,4 +8,8 @@
     <button type="submit">Hyr</button>
   </form>
   <p class="help"><a href="<?=e(app_url('/auth/reset-password.php'))?>">Keni harruar fjalëkalimin?</a></p>
+  <?php if (SsoBridge::on()): ?>
+  <div class="sso-or"><span>ose</span></div>
+  <a class="btn sso-btn" href="<?=e(app_url('/auth/sso-login.php'))?>">Hyr me llogarinë e Prishtinës</a>
+  <?php endif; ?>
 </section>
