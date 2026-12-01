@@ -8,7 +8,7 @@ declare(strict_types=1);
  * Settings: SSO_MODE off|dual|only, SSO_ISSUER | SSO_ISSUERS (by host), SSO_CLIENT_ID, SSO_CLIENT_SECRET,
  * SSO_REDIRECT_URI | SSO_REDIRECT_URIS, SSO_POST_LOGOUT | SSO_POST_LOGOUTS, SSO_CACHE_DIR, SSO_ACR ('mfa' or empty).
  *
- * Version: 1.0.0 (2026-11-29)
+ * Version: 1.1.0 (2026-11-30) — adds provision()
  */
 
 final class SsoBridge
@@ -112,11 +112,48 @@ final class SsoBridge
         exit;
     }
 
+    /**
+     * Endpoint for user management from the SSO admin (POST token=…; no session, no CSRF). The app's handler gets
+     * (op, data, actor) and returns an array; it may throw RuntimeException with a message for the administrator.
+     */
+    public static function provision(callable $handler): never
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        $answer = static function (int $status, array $body): never {
+            http_response_code($status);
+            echo json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            exit;
+        };
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !self::on()) {
+            $answer(405, ['ok' => false, 'error' => 'method']);
+        }
+        $request = self::client()->verifyProvisioningToken((string) ($_POST['token'] ?? ''));
+        if ($request === null) {
+            $answer(401, ['ok' => false, 'error' => 'token']);
+        }
+        try {
+            $answer(200, ['ok' => true] + (array) $handler($request['op'], $request['data'], $request['actor']));
+        } catch (RuntimeException $e) {
+            $answer(400, ['ok' => false, 'error' => $e->getMessage()]);
+        } catch (Throwable $e) {
+            error_log('sso provision: ' . $e->getMessage());
+            $answer(500, ['ok' => false, 'error' => 'Gabim në aplikacion.']);
+        }
+    }
+
+    /** A random, unusable password hash for local accounts that only log in through the SSO. */
+    public static function unusablePasswordHash(): string
+    {
+        return password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT);
+    }
+
     /** Plain-Albanian text for a failed SSO login. */
     public static function errorText(string $reason): string
     {
         return match ($reason) {
             'no_account' => 'Llogaria juaj e Prishtinës nuk është e lidhur me këtë aplikacion. Kërkojini administratorit qasje.',
+            'loop' => 'Hyrja me llogarinë e Prishtinës nuk u krye: shërbimi SSO na ktheu disa herë pa ju futur. Hyni me fjalëkalim, ose provoni përsëri më vonë.',
             'inactive' => 'Llogaria juaj në këtë aplikacion nuk është aktive. Kontaktoni administratorin.',
             'state' => 'Hyrja zgjati shumë ose u hap në një dritare tjetër. Provoni përsëri.',
             default => 'Hyrja me llogarinë e Prishtinës nuk u krye. Provoni përsëri ose hyni me fjalëkalimin e aplikacionit.',
