@@ -12,7 +12,7 @@ declare(strict_types=1);
  *   header('Location: ' . $sso->logoutUrl($result['id_token']));              // logout everywhere
  *   $ended = $sso->verifyLogoutToken($_POST['logout_token']);                 // back-channel logout endpoint
  *
- * Version: 1.0.0 (2026-11-29)
+ * Version: 1.1.0 (2026-11-30) — adds verifyProvisioningToken() for user management from the SSO admin
  */
 
 namespace PrishtinaSso;
@@ -28,7 +28,7 @@ final class SsoException extends \RuntimeException
 
 final class Client
 {
-    public const VERSION = '1.0.0';
+    public const VERSION = '1.1.0';
     private const SESSION_KEY = '_prishtina_sso_pending';
     private const LEEWAY = 120;
 
@@ -183,6 +183,27 @@ final class Client
         }
         $this->markEnded((string) $c['sid']);
         return ['sid' => (string) $c['sid'], 'sub' => (string) ($c['sub'] ?? '')];
+    }
+
+    /**
+     * User management from the SSO admin: validates a provisioning token (RS256 from the SSO, for this client,
+     * at most 60 seconds old, single use). Returns ['op' => …, 'data' => [...], 'actor' => e-mail] or null.
+     */
+    public function verifyProvisioningToken(string $jwt): ?array
+    {
+        try {
+            $c = $this->verifyJwt($jwt);
+        } catch (SsoException) {
+            return null;
+        }
+        $now = time();
+        $valid = ($c['iss'] ?? '') === $this->issuer() && ($c['aud'] ?? '') === $this->cfg['client_id']
+            && ($c['typ'] ?? '') === 'provision' && (int) ($c['exp'] ?? 0) > $now && (int) ($c['iat'] ?? 0) > $now - 120
+            && is_string($c['op'] ?? null) && is_array($c['data'] ?? null) && is_string($c['jti'] ?? null);
+        if (!$valid || !$this->rememberJti('p:' . $c['jti'])) {
+            return null;
+        }
+        return ['op' => (string) $c['op'], 'data' => $c['data'], 'actor' => (string) ($c['actor'] ?? '')];
     }
 
     /** True when the SSO told us (back-channel) that this sid has ended: log the local session out. */
