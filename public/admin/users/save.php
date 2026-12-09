@@ -9,7 +9,7 @@ if ($id === false || $id < 0) { http_response_code(400); exit('Invalid user ID.'
 try {
     (new App\Service\UserManagementService($app['pdo'],new App\Service\AuditLogger($app['pdo']),$app['config']))->save($_POST,$user['id']);
     unset($_SESSION['_user_form']);
-    flash('success', $id === 0 ? 'Përdoruesi u krijua. Dorëzojani kredencialet zyrtarit në mënyrë të sigurt.' : 'Të dhënat e përdoruesit u ruajtën.');
+    flash('success', $id === 0 ? (SsoBridge::only() ? 'Përdoruesi u krijua. Fjalëkalimin e vendos në llogarinë e Prishtinës (SSO): dërgojini emailin ose fjalëkalim fillestar nga administrimi i SSO-së.' : 'Përdoruesi u krijua. Dorëzojani kredencialet zyrtarit në mënyrë të sigurt.') : 'Të dhënat e përdoruesit u ruajtën.');
     redirect('/admin/users/index.php');
 } catch (DomainException $e) {
     flash('error',$e->getMessage());
