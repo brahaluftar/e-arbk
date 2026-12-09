@@ -24,17 +24,21 @@ final class UserManagementService
         $email = $text('email');
         $role = $text('role_code');
         $active = $text('is_active');
-        $password = is_string($input['password'] ?? null) ? $input['password'] : '';
+        // Passwords live only in the SSO (owner's decision 2026-12-06): with SSO_MODE 'only' a posted password is ignored
+        // and a new account gets a random, unusable hash; the person sets the password in the SSO.
+        $ssoOnly = class_exists(\SsoBridge::class) && \SsoBridge::only();
+        $password = !$ssoOnly && is_string($input['password'] ?? null) ? $input['password'] : '';
         if ($name === '' || mb_strlen($name) > 200) throw new DomainException('Emri dhe mbiemri janë të detyrueshëm, deri në 200 karaktere.');
         if (mb_strlen($email) > 254 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) throw new DomainException('Shkruani një email të vlefshëm.');
         if (!array_key_exists($role, self::ROLES)) throw new DomainException('Roli nuk është valid.');
         if (!in_array($active, ['0', '1'], true)) throw new DomainException('Statusi nuk është valid.');
-        if ($id === 0 || $password !== '') {
+        if (!$ssoOnly && ($id === 0 || $password !== '')) {
             if (mb_strlen($password) < 12 || strlen($password) > 72) throw new DomainException('Fjalëkalimi duhet të ketë të paktën 12 karaktere dhe jo më shumë se 72 bajte.');
             if (!is_string($input['password_confirmation'] ?? null) || $password !== $input['password_confirmation']) throw new DomainException('Fjalëkalimet nuk përputhen.');
         }
         $normalizedEmail = mb_strtoupper($email, 'UTF-8');
         $passwordHash = $password === '' ? null : password_hash($password, PASSWORD_DEFAULT);
+        $newAccountHash = $passwordHash ?? password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT); // unusable: nobody knows it
 
         $this->pdo->beginTransaction();
         try {
@@ -58,7 +62,7 @@ final class UserManagementService
             $values = ['email'=>$email, 'normalized'=>$normalizedEmail, 'name'=>$name, 'role'=>$role, 'active'=>(int)$active];
             if ($id === 0) {
                 $statement = $this->pdo->prepare('INSERT dbo.app_users(email,normalized_email,full_name,role_code,is_active,password_hash) OUTPUT inserted.id VALUES(:email,:normalized,:name,:role,:active,:password)');
-                $statement->execute($values + ['password'=>$passwordHash]);
+                $statement->execute($values + ['password'=>$newAccountHash]);
                 $id = (int)$statement->fetchColumn();
             } else {
                 $passwordSql = $passwordHash === null ? '' : ',password_hash=:password';

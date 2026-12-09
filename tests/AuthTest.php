@@ -6,6 +6,13 @@ use PHPUnit\Framework\TestCase;
 
 final class AuthTest extends TestCase
 {
+    public static function setUpBeforeClass(): void
+    {
+        // Auth asks SsoBridge whether a session ended in the SSO (back-channel); without settings the mode is "off".
+        require_once dirname(__DIR__) . '/lib/sso/SsoClient.php';
+        require_once dirname(__DIR__) . '/lib/sso/SsoBridge.php';
+    }
+
     protected function tearDown(): void
     {
         $_SESSION = [];
