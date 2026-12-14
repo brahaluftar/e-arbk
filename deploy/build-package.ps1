@@ -32,7 +32,7 @@ Copy-Item -LiteralPath (Join-Path $rootPath 'docs\deployment-bundle.md') -Destin
 # Do not package workstation connection defaults or any real environment file.
 $defaultPath = Join-Path $appPath 'config\defaults.php'
 $defaultsText = [System.IO.File]::ReadAllText($defaultPath)
-$overrides = @{ APP_ENV='production'; APP_URL='https://arbk.kryeqyteti.net'; DB_HOST=''; DB_USER=''; DB_PASSWORD=''; DB_TRUSTED_CONNECTION='false'; DB_ENCRYPT='true'; DB_TRUST_SERVER_CERTIFICATE='false'; FORCE_HTTPS='true'; APP_KEY='' }
+$overrides = @{ APP_ENV='production'; APP_URL='https://biznes.kryeqyteti.net'; DB_HOST=''; DB_USER=''; DB_PASSWORD=''; DB_TRUSTED_CONNECTION='false'; DB_ENCRYPT='true'; DB_TRUST_SERVER_CERTIFICATE='false'; FORCE_HTTPS='true'; APP_KEY='' }
 foreach ($entry in $overrides.GetEnumerator()) {
     $pattern = "(?m)^(\s*'" + [regex]::Escape($entry.Key) + "'\s*=>\s*)'[^']*'"
     $replacement = '${1}' + "'" + $entry.Value + "'"

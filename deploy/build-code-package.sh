@@ -45,7 +45,7 @@ python3 - "$APP/config/defaults.php" <<'PY'
 import re, sys
 path = sys.argv[1]
 text = open(path, encoding='utf-8').read()
-overrides = {'APP_ENV': 'production', 'APP_URL': 'https://arbk.kryeqyteti.net', 'DB_HOST': '', 'DB_USER': '', 'DB_PASSWORD': '',
+overrides = {'APP_ENV': 'production', 'APP_URL': 'https://biznes.kryeqyteti.net', 'DB_HOST': '', 'DB_USER': '', 'DB_PASSWORD': '',
              'DB_TRUSTED_CONNECTION': 'false', 'DB_ENCRYPT': 'true', 'DB_TRUST_SERVER_CERTIFICATE': 'false', 'FORCE_HTTPS': 'true', 'APP_KEY': ''}
 for key, value in overrides.items():
     text, count = re.subn(r"(?m)^(\s*'" + re.escape(key) + r"'\s*=>\s*)'[^']*'", lambda m: m.group(1) + "'" + value + "'", text)

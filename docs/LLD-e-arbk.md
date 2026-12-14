@@ -259,7 +259,7 @@ Accessors: `string()`, `int()`, `bool()` (uses `FILTER_VALIDATE_BOOL`), and `bas
 | --- | --- | --- | --- |
 | `APP_ENV` | `development` | `production` enables the validator | must be `production` |
 | `APP_DEBUG` | `false` | Not used for output; validated only | must be false |
-| `APP_URL` | `http://localhost/arbk` | Absolute base URL. Used for redirects, email links and QR URLs | `https://…`; deployment-check expects `https://arbk.kryeqyteti.net` |
+| `APP_URL` | `http://localhost/arbk` | Absolute base URL. Used for redirects, email links and QR URLs | `https://…`; deployment-check expects `https://biznes.kryeqyteti.net` |
 | `APP_TIMEZONE` | `Europe/Warsaw` | PHP timezone (see B-30) | — |
 | `APP_SESSION_NAME` | `arbk_admin` | Session cookie name | — |
 | `APP_KEY` | empty | HMAC key for rate-limit dimensions | ≥ 32 characters, not `REPLACE_*` |

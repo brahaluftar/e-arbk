@@ -11,7 +11,7 @@ final class ProductionValidatorTest extends TestCase
     {
         return [
             'APP_ENV' => 'production',
-            'APP_URL' => 'https://arbk.kryeqyteti.net',
+            'APP_URL' => 'https://biznes.kryeqyteti.net',
             'APP_KEY' => str_repeat('k', 48),
             'FORCE_HTTPS' => 'true',
             'DB_TRUSTED_CONNECTION' => 'false',

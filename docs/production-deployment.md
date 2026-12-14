@@ -1,5 +1,8 @@
 # Production deployment — CloudClusters PHP
 
+> **Historical (CloudClusters, retired 2026-11-22).** Production now runs on vps-grnk (nginx, CloudPanel) at
+> `https://biznes.kryeqyteti.net`; see [production-vps-grnk.md](production-vps-grnk.md). Kept for reference only.
+
 For a first deployment that includes creation of the legacy master tables and
 transfer of the current application data, use [the deployment bundle](deployment-bundle.md).
 Running the historical migrations alone against an empty database is insufficient.
@@ -8,7 +11,7 @@ Running the historical migrations alone against an empty database is insufficien
 2. Select PHP 8.1+ and enable `pdo_sqlsrv`, `mbstring`, and `openssl`.
    For the supplied ARBK workbooks, also enable `zip`, `xmlreader`, and `simplexml`; configure `upload_max_filesize=150M` and `post_max_size=160M` or higher.
 3. Install dependencies with `composer install --no-dev --classmap-authoritative`.
-4. Create `/cloudclusters/arbk-env/` and copy `.env.production.example` to `/cloudclusters/arbk-env/.env` only on first setup. Keep this directory separate from application releases. Replace every placeholder, set `APP_URL=https://arbk.kryeqyteti.net`, use the CloudClusters SQL host/user/password, and generate `APP_KEY` with `php -r "echo bin2hex(random_bytes(32)),PHP_EOL;"`.
+4. Create `/cloudclusters/arbk-env/` and copy `.env.production.example` to `/cloudclusters/arbk-env/.env` only on first setup. Keep this directory separate from application releases. Replace every placeholder, set `APP_URL=https://biznes.kryeqyteti.net`, use the CloudClusters SQL host/user/password, and generate `APP_KEY` with `php -r "echo bin2hex(random_bytes(32)),PHP_EOL;"`.
 5. Restrict access to `/cloudclusters/arbk-env/.env` while allowing both the PHP-FPM worker and the CLI/cron account to read it. Use file mode `600` when both use the owning account, or `640` with a dedicated shared group otherwise. The containing directory must allow those accounts to traverse it. Never expose this directory through a document root or Alias.
 6. Run `php bin/migrate.php`, then `php bin/preflight-production.php`.
 7. Configure the free TLS certificate, keep `FORCE_HTTPS=true`, and confirm the proxy sends `X-Forwarded-Proto=https` before enabling `TRUST_PROXY_HEADERS=true`.
