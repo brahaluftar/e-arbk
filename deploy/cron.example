@@ -12,4 +12,4 @@
 # 15 2 * * * cd /cloudclusters/arbk/current && /usr/bin/php bin/backup-database.php >> /cloudclusters/arbk/shared/log/backup.log 2>&1
 
 # Optional: daily health evidence.
-# 30 6 * * * /usr/bin/curl --fail --silent --show-error https://arbk.kryeqyteti.net/health.php > /dev/null
+# 30 6 * * * /usr/bin/curl --fail --silent --show-error https://biznes.kryeqyteti.net/health.php > /dev/null

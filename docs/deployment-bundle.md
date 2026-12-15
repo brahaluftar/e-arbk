@@ -1,5 +1,8 @@
 # ARBK deployment bundle
 
+> **Historical (CloudClusters, retired 2026-11-22).** Production now runs on vps-grnk (nginx, CloudPanel) at
+> `https://biznes.kryeqyteti.net`; see [production-vps-grnk.md](production-vps-grnk.md). Kept for reference only.
+
 ## Paths and first deployment
 
 - Application root: `/cloudclusters/arbk`.
@@ -22,7 +25,7 @@ Before first deployment:
 2. Use a dedicated ARBK SQL database and SQL login with schema/data creation
    permissions. Set `DB_TRUSTED_CONNECTION=false`, the production SQL host,
    database, username/password, encryption settings and a unique `APP_KEY`.
-   `APP_ENV=production`, `APP_URL=https://arbk.kryeqyteti.net`, and
+   `APP_ENV=production`, `APP_URL=https://biznes.kryeqyteti.net`, and
    `FORCE_HTTPS=true` are required. Do not use the e-aplikimet database.
 3. Enable PHP 8.1+ with `pdo_sqlsrv`, `mbstring`, `openssl`, `zip`, `xmlreader`,
    `xmlwriter`, `simplexml`, and `zlib` for both CLI and PHP-FPM. Production Composer
@@ -160,7 +163,7 @@ trusted proxy, confirm it preserves Host and sends `X-Forwarded-Proto=https`
 before using `TRUST_PROXY_HEADERS=true`. If Apache terminates TLS, a separate
 443 virtual host and certificate are also required; the supplied file is port 80.
 
-Check `https://arbk.kryeqyteti.net/health.php`, login, users, listings and XLSX.
+Check `https://biznes.kryeqyteti.net/health.php`, login, users, listings and XLSX.
 Also check the existing `https://e-aplikimet.kryeqyteti.net` site after reload.
 
 Schedule (using the same account with environment read/shared-directory write access):

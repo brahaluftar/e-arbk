@@ -1,5 +1,8 @@
 # Deploying from GitHub on CloudClusters (Ubuntu)
 
+> **Historical (CloudClusters, retired 2026-11-22).** Production now runs on vps-grnk (nginx, CloudPanel) at
+> `https://biznes.kryeqyteti.net`; see [production-vps-grnk.md](production-vps-grnk.md). Kept for reference only.
+
 `deploy/deploy-from-github.sh` deploys e-ARBK straight from this repository on the CloudClusters Ubuntu server: no ZIP to build on Windows, no upload. It keeps the same layout as the ZIP deployment (`deploy.sh`), so both methods can be used on the same server.
 
 | Path | Content |
