@@ -9,6 +9,7 @@ declare(strict_types=1);
  * SSO_REDIRECT_URI | SSO_REDIRECT_URIS, SSO_POST_LOGOUT | SSO_POST_LOGOUTS, SSO_CACHE_DIR, SSO_ACR ('mfa' or empty).
  *
  * Version: 1.1.0 (2026-11-30) — adds provision()
+ * Version: 1.2.0-arbk (2026-12-27) — adds signupClient()/signupLoginUrl() (SSO_SIGNUP_ISSUER) for business self-registration
  */
 
 final class SsoBridge
@@ -45,6 +46,12 @@ final class SsoBridge
 
     public static function client(): PrishtinaSso\Client
     {
+        return new PrishtinaSso\Client(self::clientConfig());
+    }
+
+    /** The client configuration from the settings file. */
+    private static function clientConfig(): array
+    {
         $s = self::settings();
         $cfg = ['client_id' => (string) ($s['SSO_CLIENT_ID'] ?? ''), 'client_secret' => (string) ($s['SSO_CLIENT_SECRET'] ?? ''),
             'cache_dir' => (string) ($s['SSO_CACHE_DIR'] ?? ''), 'allow_http' => !empty($s['SSO_ALLOW_HTTP']),
@@ -55,6 +62,23 @@ final class SsoBridge
                 $cfg[$k] = $s[$key];
             }
         }
+        return $cfg;
+    }
+
+    /**
+     * Client on the public SSO host where people (businesses) may create their own account: SSO_SIGNUP_ISSUER
+     * (e.g. https://sso.prishtinaonline.com). Same client id, secret and redirect URI. Without the setting: client().
+     */
+    public static function signupClient(): PrishtinaSso\Client
+    {
+        $s = self::settings();
+        $issuer = trim((string) ($s['SSO_SIGNUP_ISSUER'] ?? ''));
+        if ($issuer === '') {
+            return self::client();
+        }
+        $cfg = self::clientConfig();
+        unset($cfg['issuers']);
+        $cfg['issuer'] = $issuer;
         return new PrishtinaSso\Client($cfg);
     }
 
@@ -64,10 +88,33 @@ final class SsoBridge
         return self::client()->loginUrl($returnTo, $options);
     }
 
-    /** After the app has started its own session for the user: remember the SSO session for logout and back-channel. */
-    public static function remember(array $result): void
+    /** Login (or, with ['prompt' => 'create'], sign-up) on the public SSO host; the callback then uses the same issuer. */
+    public static function signupLoginUrl(string $returnTo = '/', array $options = []): string
     {
-        $_SESSION['_sso'] = ['sid' => (string) $result['sid'], 'id_token' => (string) $result['id_token'], 'sub' => (string) ($result['claims']['sub'] ?? '')];
+        $url = self::signupClient()->loginUrl($returnTo, $options);
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        $states = is_array($_SESSION['_sso_signup'] ?? null) ? $_SESSION['_sso_signup'] : [];
+        $states[(string) ($query['state'] ?? '')] = time();
+        $_SESSION['_sso_signup'] = array_slice($states, -5, null, true);
+        return $url;
+    }
+
+    /** True when the callback with this state belongs to a login started with signupLoginUrl(). */
+    public static function isSignupState(string $state): bool
+    {
+        return $state !== '' && isset($_SESSION['_sso_signup'][$state]);
+    }
+
+    /** The client that must complete the callback for this state. */
+    public static function callbackClient(string $state): PrishtinaSso\Client
+    {
+        return self::isSignupState($state) ? self::signupClient() : self::client();
+    }
+
+    /** After the app has started its own session for the user: remember the SSO session for logout and back-channel. */
+    public static function remember(array $result, bool $signup = false): void
+    {
+        $_SESSION['_sso'] = ['sid' => (string) $result['sid'], 'id_token' => (string) $result['id_token'], 'sub' => (string) ($result['claims']['sub'] ?? ''), 'signup' => $signup];
     }
 
     /** True when the SSO reported (back-channel) that the SSO session behind this local session has ended. */
@@ -92,7 +139,7 @@ final class SsoBridge
             return null;
         }
         try {
-            return self::client()->logoutUrl($idToken);
+            return (!empty($_SESSION['_sso']['signup']) ? self::signupClient() : self::client())->logoutUrl($idToken);
         } catch (Throwable $e) {
             error_log('sso bridge logout: ' . $e->getMessage());
             return null;
@@ -107,7 +154,11 @@ final class SsoBridge
             http_response_code(405);
             exit;
         }
-        $ok = self::client()->verifyLogoutToken((string) ($_POST['logout_token'] ?? '')) !== null;
+        $token = (string) ($_POST['logout_token'] ?? '');
+        $ok = self::client()->verifyLogoutToken($token) !== null;
+        if (!$ok && trim((string) (self::settings()['SSO_SIGNUP_ISSUER'] ?? '')) !== '') {
+            $ok = self::signupClient()->verifyLogoutToken($token) !== null; // sessions started on the public host
+        }
         http_response_code($ok ? 200 : 400);
         exit;
     }
