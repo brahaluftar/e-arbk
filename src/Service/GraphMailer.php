@@ -36,6 +36,44 @@ final class GraphMailer
         if ($status < 200 || $status >= 300) throw new RuntimeException('Microsoft Graph sendMail failed (HTTP ' . $status . ').');
     }
 
+    /**
+     * Campaign e-mail: from a chosen mailbox, with custom X- headers and inline images (cid:<contentId>).
+     * @param array<string,string> $headers @param list<array{name:string,contentType:string,contentId:string,bytes:string}> $inline
+     */
+    public function sendMessage(string $from, string $to, string $subject, string $html, array $headers = [], array $inline = []): void
+    {
+        $baseUrl = $this->baseUrl();
+        if (filter_var($from, FILTER_VALIDATE_EMAIL) === false || filter_var($to, FILTER_VALIDATE_EMAIL) === false) throw new RuntimeException('Sender or recipient is invalid.');
+        $message = ['subject' => $subject, 'body' => ['contentType' => 'HTML', 'content' => $html], 'toRecipients' => [['emailAddress' => ['address' => $to]]]];
+        foreach ($headers as $name => $value) {
+            if (preg_match('/\AX-[A-Za-z0-9-]{1,60}\z/', $name) !== 1) throw new RuntimeException('Only X- headers can be added.');
+            $message['internetMessageHeaders'][] = ['name' => $name, 'value' => $value];
+        }
+        foreach ($inline as $file) {
+            $message['attachments'][] = ['@odata.type' => '#microsoft.graph.fileAttachment', 'name' => $file['name'], 'contentType' => $file['contentType'], 'contentId' => $file['contentId'], 'isInline' => true, 'contentBytes' => base64_encode($file['bytes'])];
+        }
+        [$status, $body] = $this->request('POST', $baseUrl . '/users/' . rawurlencode($from) . '/sendMail', ['Authorization' => 'Bearer ' . $this->token(), 'Content-Type' => 'application/json'],
+            json_encode(['message' => $message, 'saveToSentItems' => false], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), $this->timeout());
+        if ($status < 200 || $status >= 300) {
+            $error = json_decode($body, true);
+            throw new RuntimeException('Microsoft Graph sendMail failed (HTTP ' . $status . (is_array($error) && isset($error['error']['code']) ? ', ' . $error['error']['code'] : '') . ').');
+        }
+    }
+
+    /** GET on Microsoft Graph (path after the version, e.g. "/users/x/messages"); returns [status, body]. @return array{int,string} */
+    public function get(string $path): array
+    {
+        if (!str_starts_with($path, '/')) throw new RuntimeException('Graph path must start with /.');
+        return $this->request('GET', $this->baseUrl() . $path, ['Authorization' => 'Bearer ' . $this->token()], '', $this->timeout());
+    }
+
+    private function baseUrl(): string
+    {
+        $baseUrl = rtrim($this->config->string('GRAPH_BASE_URL'), '/');
+        if (parse_url($baseUrl, PHP_URL_SCHEME) !== 'https' || strtolower((string) parse_url($baseUrl, PHP_URL_HOST)) !== 'graph.microsoft.com') throw new RuntimeException('Microsoft Graph mail configuration is invalid.');
+        return $baseUrl;
+    }
+
     /** Client-credentials token, reused for the rest of the request (bulk invitations send many emails). */
     private function token(): string
     {

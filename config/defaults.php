@@ -57,4 +57,7 @@ return [
     'INVOICE_PAYMENT_TERMS' => '',
     'INVOICE_WARNING' => '',
     'INVOICE_LEGAL_TEXT' => '',
+    // Email campaigns: sender (empty = GRAPH_SENDER_MAILBOX) and the mailbox the app reads bounces from (needs Graph Mail.Read).
+    'CAMPAIGN_SENDER_MAILBOX' => '',
+    'CAMPAIGN_BOUNCE_MAILBOX' => '',
 ];

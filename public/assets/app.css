@@ -231,3 +231,11 @@ footer{padding:var(--s-4);text-align:center;color:var(--c-text-muted);font-size:
 .sso-or::before,.sso-or::after{content:"";flex:1;height:1px;background:var(--c-border,#d9e0e8)}
 .btn.sso-btn{width:100%;background:transparent;color:var(--c-primary);border-color:var(--c-primary)}
 .btn.sso-btn:hover{background:var(--c-primary);color:#fff}
+/* Campaign page (urim.php) */
+.notice--success{color:var(--c-success);background:var(--c-success-soft);border-color:var(--c-success)}
+.urim-head{display:flex;gap:var(--s-4);align-items:center;border-bottom:4px solid var(--c-gold)}
+.urim-head .login-logo{width:48px;height:auto;margin:0}
+.urim-head h1{margin:0}
+.eyebrow{margin:0;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--c-text-muted);font-weight:700}
+.urim-foot{text-align:center}
+form.inline{display:inline-flex;margin:0}
