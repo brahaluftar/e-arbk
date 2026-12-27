@@ -5,12 +5,8 @@
     <p>Linku i regjistrimit ka skaduar ose është përdorur. Kërkoni një ftesë të re nga komuna.</p>
   <?php elseif(!empty($sso)):?>
     <p>Ftesa është dërguar te <strong><?=e($invite['email'])?></strong>. Portali i bizneseve përdor <strong>llogarinë e Prishtinës</strong>, të njëjtën për të gjitha shërbimet e Komunës.</p>
-    <form method="post"><?=csrf_field()?><input type="hidden" name="token" value="<?=e($token)?>"><input type="hidden" name="choice" value="create">
-      <button>Krijo llogarinë e Prishtinës</button>
-    </form>
-    <form method="post"><?=csrf_field()?><input type="hidden" name="token" value="<?=e($token)?>"><input type="hidden" name="choice" value="login">
-      <button class="btn--secondary">Kam llogari të Prishtinës, hyr</button>
-    </form>
+    <a class="btn" href="<?=e(app_url('/auth/register-business.php?token='.rawurlencode($token).'&start=create'))?>">Krijo llogarinë e Prishtinës</a>
+    <a class="btn btn--secondary" href="<?=e(app_url('/auth/register-business.php?token='.rawurlencode($token).'&start=login'))?>">Kam llogari të Prishtinës, hyr</a>
     <p class="help">Pas hyrjes, shkruani numrin unik të biznesit (NRBIZ). Lidhja me biznesin aktivizohet pasi ta verifikojë zyrtari komunal.</p>
   <?php else:?>
     <p>Llogaria krijohet për <strong><?=e($invite['email'])?></strong>. Lidhja me biznesin aktivizohet pasi ta verifikojë zyrtari komunal.</p>
