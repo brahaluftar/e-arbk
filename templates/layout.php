@@ -39,9 +39,10 @@ $isAdmin=$role==='ADMIN';$isEditor=in_array($role,Auth::EDITOR_ROLES,true);
   </div></div>
   <?php endif;?>
   <?php if($isAdmin):?>
-  <div class="nav-group"><button type="button" class="nav-group-title"<?=nav_current('/admin/users','/admin/messages')?>>Administrimi</button><div class="nav-menu">
+  <div class="nav-group"><button type="button" class="nav-group-title"<?=nav_current('/admin/users','/admin/messages','/admin/campaign')?>>Administrimi</button><div class="nav-menu">
     <a class="nav-link" href="<?=e(app_url('/admin/users/index.php'))?>"<?=nav_current('/admin/users')?>>Përdoruesit</a>
     <a class="nav-link" href="<?=e(app_url('/admin/messages/index.php'))?>"<?=nav_current('/admin/messages')?>>Email raportet</a>
+    <a class="nav-link" href="<?=e(app_url('/admin/campaign/index.php'))?>"<?=nav_current('/admin/campaign')?>>Fushata e urimit</a>
   </div></div>
   <?php endif;?>
 <?php endif;?>

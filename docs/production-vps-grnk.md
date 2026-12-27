@@ -60,6 +60,19 @@ A change of address must be made on both sides (SSO client and `arbk-sso.php`).
 | every minute | `bin/process-imports.php` | `storage/var/log/imports.log` |
 | every minute | `bin/process-annual-invoices.php 200` | `storage/var/log/annual-invoices.log` |
 | every 15 minutes | `bin/run-scheduled.php` | `storage/var/log/scheduled.log` |
+| every minute | `bin/process-campaign.php` (sends only what an admin queued) | `storage/var/log/campaign.log` |
+| every 10 minutes | `bin/process-campaign-bounces.php` (needs `CAMPAIGN_BOUNCE_MAILBOX` + Graph Mail.Read) | `storage/var/log/campaign-bounces.log` |
 
 `BACKUP_MODE=managed`: no backup job. Logs are rotated weekly (12 kept, compressed) by
 `/etc/cron.d/e-arbk-logrotate` as user `arbk` with `/home/arbk/shared/logrotate.conf`.
+
+## Email campaigns (Admin → Fushata e urimit)
+
+- One recipient per unique business e-mail; queued by an administrator per NACE sector; limits in the campaign
+  settings (at most 4 000 a day, 15 a minute, 08:00–17:00, listed dates and/or weekdays from a date).
+- Sender: `CAMPAIGN_SENDER_MAILBOX` (empty = `GRAPH_SENDER_MAILBOX`). The SSO also sends its codes from info@, so keep the
+  daily total well under the Exchange limit (~10 000 recipients per mailbox per day).
+- Link: `/urim.php?t=…` (60 days). Opening is only recorded; a person's action confirms the address (button,
+  self-declaration, registration). Self-declarations are applied after review (Admin → Vetëdeklarimet).
+- Bounces: `CAMPAIGN_BOUNCE_MAILBOX` (recommended: a separate mailbox that receives info@'s non-delivery reports by rule) and
+  Graph Mail.Read limited to it. Each campaign e-mail carries `X-EARBK-Fushata: r<id>-<random>`.

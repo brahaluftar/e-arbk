@@ -21,6 +21,7 @@ if ($id === 0) {
 }
 // No account yet, but the person came through a business invitation: create the BUSINESS account now.
 $invite = (string) ($_SESSION['registration_invite'] ?? '');
+$created = false;
 if ($id === 0 && $invite !== '') {
     if (($c['email_verified'] ?? false) !== true) {
         flash('error', 'Emaili i llogarisë suaj të Prishtinës nuk është verifikuar ende. Verifikojeni dhe provoni përsëri.');
@@ -30,7 +31,8 @@ if ($id === 0 && $invite !== '') {
         $id = (new App\Security\BusinessRegistrationService($app['pdo'], new App\Service\AuditLogger($app['pdo'])))
             ->registerSso($invite, (string) ($c['email'] ?? ''), (string) ($c['name'] ?? ''));
         unset($_SESSION['registration_invite']);
-        flash('success', 'Llogaria u krijua. Shkruani numrin unik të biznesit (NRBIZ) për ta lidhur llogarinë me biznesin tuaj.');
+        $created = true;
+        if (empty($_SESSION['campaign_recipient'])) flash('success', 'Llogaria u krijua. Shkruani numrin unik të biznesit (NRBIZ) për ta lidhur llogarinë me biznesin tuaj.');
     } catch (DomainException $e) {
         unset($_SESSION['registration_invite']);
         flash('error', $e->getMessage());
@@ -44,5 +46,16 @@ if ($id === 0 || !$app['auth']->loginUserId($id)) {
     redirect('/auth/login.php');
 }
 SsoBridge::remember($r, $signup);
+// Came from the campaign link: confirm the address and ask for the link to its businesses (approved by an official).
+$campaignRecipient = (int) ($_SESSION['campaign_recipient'] ?? 0);
+unset($_SESSION['campaign_recipient']);
+if ($campaignRecipient > 0) {
+    try {
+        (new App\Campaign\CampaignLanding($app['pdo'], new App\Service\AuditLogger($app['pdo'])))->afterLogin($id, $campaignRecipient, $created);
+        if ($created) flash('success', 'Llogaria u krijua dhe kërkesa për lidhjen me biznesin tuaj u dërgua për aprovim.');
+    } catch (Throwable $e) {
+        error_log('arbk campaign after login: ' . $e->getMessage());
+    }
+}
 $user = $app['auth']->user();
 redirect($r['return_to'] !== '/' ? $r['return_to'] : App\Security\Auth::landingPath($user ?? ['role_code' => 'BUSINESS']));
