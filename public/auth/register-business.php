@@ -7,11 +7,12 @@ if($invite===null){http_response_code(410);render('auth/register-business','Regj
 if(SsoBridge::only()){
     // Passwords live only in the SSO: the account is created (or an existing one used) on the public SSO host,
     // then auth/sso-callback.php creates the local BUSINESS account for the invitation kept in the session.
-    if($_SERVER['REQUEST_METHOD']==='POST'){
-        if(!$app['csrf']->verify($_POST['_csrf']??null)){http_response_code(400);exit('Invalid request.');}
+    // Links (GET), not forms: the CSP form-action 'self' blocks a form whose answer redirects to the SSO host.
+    $start=(string)($_GET['start']??'');
+    if(in_array($start,['create','login'],true)){
         $_SESSION['registration_invite']=$token;
-        $options=['login_hint'=>$invite['email']];if(($_POST['choice']??'')==='create')$options['prompt']='create';
-        try{redirect(SsoBridge::signupLoginUrl('/portal/index.php',$options));}
+        $options=['login_hint'=>$invite['email']];if($start==='create')$options['prompt']='create';
+        try{header('Location: '.SsoBridge::signupLoginUrl('/portal/index.php',$options),true,302);exit;}
         catch(Throwable $e){error_log('arbk sso signup: '.$e->getMessage());flash('error','Shërbimi i llogarisë së Prishtinës nuk u arrit. Provoni përsëri pas pak.');}
     }
     render('auth/register-business','Regjistrimi',['invite'=>$invite,'token'=>$token,'sso'=>true]);return;
