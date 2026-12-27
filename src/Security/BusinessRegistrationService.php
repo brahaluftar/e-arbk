@@ -38,6 +38,29 @@ final class BusinessRegistrationService
         return ['email'=>(string)$row['email']];
     }
 
+    /**
+     * Registration through the Prishtina SSO (SSO_MODE only): the person proved the invitation link and an e-mail the
+     * SSO verified. Creates the BUSINESS account for the SSO e-mail with no usable local password and consumes the
+     * invitation. The business is linked afterwards from the portal (NRBIZ request, approved by an official).
+     */
+    public function registerSso(string $token,string $email,string $name): int
+    {
+        $email=trim($email);if(filter_var($email,FILTER_VALIDATE_EMAIL)===false||mb_strlen($email)>254)throw new DomainException('Llogaria e Prishtinës nuk ka email valid.');
+        $name=trim($name);if($name===''||mb_strlen($name)>200)$name=mb_substr($email,0,200);
+        if(preg_match('/\A[A-Za-z0-9_-]{43}\z/',$token)!==1)throw new DomainException('Linku i regjistrimit nuk është valid.');
+        $normalized=mb_strtoupper($email,'UTF-8');
+        $this->pdo->beginTransaction();
+        try{
+            $statement=$this->pdo->prepare('SELECT id,email FROM dbo.business_registration_invites WITH(UPDLOCK,HOLDLOCK) WHERE token_hash=CONVERT(binary(32),:hash,2) AND consumed_at IS NULL AND expires_at>SYSUTCDATETIME()');$statement->execute(['hash'=>hash('sha256',$token)]);$invite=$statement->fetch();if(!is_array($invite))throw new DomainException('Linku i regjistrimit ka skaduar ose është përdorur.');
+            $duplicate=$this->pdo->prepare('SELECT 1 FROM dbo.app_users WHERE normalized_email=:email');$duplicate->execute(['email'=>$normalized]);if($duplicate->fetchColumn()!==false)throw new DomainException('Ekziston tashmë një llogari me këtë email. Hyni me llogarinë e Prishtinës.');
+            $insert=$this->pdo->prepare("INSERT dbo.app_users(email,normalized_email,password_hash,full_name,role_code,is_active) OUTPUT inserted.id VALUES(:email,:normalized,:password,:name,'BUSINESS',1)");
+            $insert->execute(['email'=>$email,'normalized'=>$normalized,'password'=>password_hash(bin2hex(random_bytes(32)),PASSWORD_DEFAULT),'name'=>$name]);$userId=(int)$insert->fetchColumn();
+            $this->pdo->prepare('UPDATE dbo.business_registration_invites SET consumed_at=SYSUTCDATETIME(),consumed_by_user_id=:user WHERE id=:id')->execute(['user'=>$userId,'id'=>$invite['id']]);
+            $this->audit->record($userId,'BUSINESS_USER_REGISTERED','APP_USER',(string)$userId,null,['email'=>$email,'invited_email'=>$invite['email'],'via'=>'SSO']);
+            $this->pdo->commit();return $userId;
+        }catch(Throwable $e){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $e;}
+    }
+
     public function register(string $token,string $name,string $password,string $confirmation,string $registrationNumber): int
     {
         $name=trim($name);if($name===''||mb_strlen($name)>200)throw new DomainException('Emri është i detyrueshëm.');
