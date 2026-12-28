@@ -16,6 +16,9 @@ The development defaults work on both **ELI** and **ALTERNATOR** using
 edit is needed when switching computers. See [working on two computers](docs/local-development.md)
 for setup, shared folders, and machine-specific overrides.
 
+General rules for developing, deploying and running e-ARBK (in Albanian): [docs/rregullat.md](docs/rregullat.md).
+Production now runs on vps-grnk at https://biznes.kryeqyteti.net: see [docs/production-vps-grnk.md](docs/production-vps-grnk.md).
+
 For production, use `public/` as the website document root and follow [docs/production-deployment.md](docs/production-deployment.md).
 To deploy directly from GitHub on the CloudClusters Ubuntu server, use `deploy/deploy-from-github.sh` — see [docs/deploy-from-github.md](docs/deploy-from-github.md).
 
