@@ -101,7 +101,8 @@ Detajet teknike të serverit janë te [production-vps-grnk.md](production-vps-gr
 - Çdo email ka mundësinë "Mos më dërgoni njoftime të tilla" dhe "Nuk i përkas këtij biznesi". Këto respektohen në
   çdo fushatë të ardhshme.
 - Vetëdeklarimet nuk ndryshojnë asgjë derisa t'i pranojë zyrtari.
-- Kthimet lexohen vetëm nga një kuti e veçantë, me leje leximi të kufizuar vetëm për atë kuti.
+- Kthimet lexohen nga `info@kryeqyteti.net` (vendim i pronarit, 31.12.2026). Aplikacioni hap vetëm mesazhet që duken si
+  njoftime kthimi dhe nuk ruan asgjë për email-et e tjera. Leja `Mail.Read` kufizohet në Microsoft 365 vetëm te kjo kuti.
 - Para dërgimeve masive duhet aktivizuar DKIM për domenin dërgues.
 
 ## 9. Burimet e jashtme

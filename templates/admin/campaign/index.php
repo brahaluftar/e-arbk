@@ -8,7 +8,12 @@ $running=$campaign['status_code']==='RUNNING';
   <div class="actions"><?=$running?$act('pause','Ndal dërgimin','btn--secondary'):$act('start','Nis dërgimin')?></div>
 </div>
 <?php if($campaign['paused_reason']):?><div class="flash flash--error" role="alert"><?=e($campaign['paused_reason'])?></div><?php endif;?>
-<?php if($bounceMailbox===''):?><div class="notice">Leximi i kthimeve nuk është aktivizuar (mungon kutia CAMPAIGN_BOUNCE_MAILBOX dhe leja Mail.Read). Adresat që nuk ekzistojnë nuk do të shënohen automatikisht.</div><?php endif;?>
+<?php $bs=(string)($bounceState['status']??'');$lastRun=isset($bounceState['last_run'])?datetime_sq(str_replace(['T','Z'],[' ',''],(string)$bounceState['last_run'])):'';?>
+<?php if($bounceMailbox===''):?><div class="notice">Leximi i kthimeve nuk është aktivizuar (mungon kutia CAMPAIGN_BOUNCE_MAILBOX). Adresat që nuk ekzistojnë nuk do të shënohen automatikisht.</div>
+<?php elseif($bs==='no_permission'):?><div class="notice notice--danger">Leximi i kthimeve nga <strong><?=e($bounceMailbox)?></strong> pret lejen <strong>Mail.Read</strong> në Microsoft 365 (provuar <?=e($lastRun)?>). Sapo të jepet leja, fillon vetë brenda 10 minutash.</div>
+<?php elseif($bs==='error'):?><div class="notice notice--danger">Leximi i kthimeve nga <?=e($bounceMailbox)?> dështoi herën e fundit (<?=e($lastRun)?>): <?=e($bounceState['note']??'')?>. Provohet sërish çdo 10 minuta.</div>
+<?php elseif($bs==='ok'):?><p class="help">Leximi i kthimeve nga <strong><?=e($bounceMailbox)?></strong> është aktiv · kontrolli i fundit <?=e($lastRun)?> · gjetur gjithsej: <?=(int)($bounceState['totals']['hard']??0)?> të përhershme, <?=(int)($bounceState['totals']['soft']??0)?> të përkohshme, <?=(int)($bounceState['totals']['unmatched']??0)?> pa lidhje me fushatën.</p>
+<?php else:?><p class="help">Leximi i kthimeve nga <?=e($bounceMailbox)?> nis në kontrollin e ardhshëm (çdo 10 minuta).</p><?php endif;?>
 
 <section class="kpis" aria-label="Treguesit e fushatës">
   <div class="kpi"><strong><?=$n($totals['total']??0)?></strong><span>Adresa në fushatë</span></div>

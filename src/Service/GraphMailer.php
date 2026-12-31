@@ -63,8 +63,16 @@ final class GraphMailer
     /** GET on Microsoft Graph (path after the version, e.g. "/users/x/messages"); returns [status, body]. @return array{int,string} */
     public function get(string $path): array
     {
-        if (!str_starts_with($path, '/')) throw new RuntimeException('Graph path must start with /.');
-        return $this->request('GET', $this->baseUrl() . $path, ['Authorization' => 'Bearer ' . $this->token()], '', $this->timeout());
+        if (str_starts_with($path, 'https://')) {
+            // @odata.nextLink pages: only on the Graph host
+            if (strtolower((string) parse_url($path, PHP_URL_HOST)) !== 'graph.microsoft.com') throw new RuntimeException('Graph link is not on graph.microsoft.com.');
+            $url = $path;
+        } elseif (str_starts_with($path, '/')) {
+            $url = $this->baseUrl() . $path;
+        } else {
+            throw new RuntimeException('Graph path must start with /.');
+        }
+        return $this->request('GET', $url, ['Authorization' => 'Bearer ' . $this->token()], '', $this->timeout());
     }
 
     private function baseUrl(): string
