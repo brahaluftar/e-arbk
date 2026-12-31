@@ -74,5 +74,6 @@ A change of address must be made on both sides (SSO client and `arbk-sso.php`).
   daily total well under the Exchange limit (~10 000 recipients per mailbox per day).
 - Link: `/urim.php?t=…` (60 days). Opening is only recorded; a person's action confirms the address (button,
   self-declaration, registration). Self-declarations are applied after review (Admin → Vetëdeklarimet).
-- Bounces: `CAMPAIGN_BOUNCE_MAILBOX` (recommended: a separate mailbox that receives info@'s non-delivery reports by rule) and
-  Graph Mail.Read limited to it. Each campaign e-mail carries `X-EARBK-Fushata: r<id>-<random>`.
+- Bounces: `CAMPAIGN_BOUNCE_MAILBOX=info@kryeqyteti.net` and Graph Mail.Read limited to that mailbox. The reader walks every
+  message since its watermark (`var/campaign-bounces.json`, which also feeds the admin page status) and opens only messages whose
+  subject looks like a bounce. Each campaign e-mail carries `X-EARBK-Fushata: r<id>-<random>`.
